@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Normal Distribution – Zoomable</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    background: #eef2f3;
+    color: #333;
+  }
+
+  .student-info {
+    background: #ffffff;
+    padding: 12px 20px;
+    font-size: 0.95rem;
+    border-bottom: 2px solid #ddd;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  header {
+    text-align: center;
+    padding: 25px 20px 10px;
+  }
+
+  .zoom-control {
+    text-align: center;
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+  }
+
+  .title {
+    text-align: center;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="student-info">
+  <div><strong>Name:</strong> Rnielvhin Siean S. Elpidama</div>
+  <div><strong>Grade & Section:</strong> 12 ICT-B</div>
+  <div><strong>Quarter:</strong> 3Q • <strong>Week:</strong> 5</div>
+  <div><strong>Subject:</strong> Statistics and Probability</div>
+</div>
+
+<header>
+  <h1>Normal Distribution (Zoomable)</h1>
+  <p>Zoom up to 15× to clearly inspect the bell curve</p>
+</header>
+
+<div class="zoom-control">
+  Zoom Level:
+  <input
+    type="range"
+    min="1"
+    max="15"
+    step="0.5"
+    value="1"
+    id="zoomSlider"
+  >
+  <span id="zoomValue">1×</span>
+</div>
+
+<div class="container" id="curves"></div>
+
+<script>
+const datasets = [
+  {mu:63, sigma:5},
+  {mu:70, sigma:9},
+  {mu:105, sigma:4},
+  {mu:116, sigma:10},
+  {mu:214, sigma:8},
+  {mu:89, sigma:7},
+  {mu:25, sigma:3},
+  {mu:99, sigma:8},
+  {mu:314, sigma:4},
+  {mu:408, sigma:5}
+];
+
+const globalMin = 0;
+const globalMax = 450;
+let zoom = 1;
+
+function normalPDF(x, mu, sigma) {
+  return (1 / (sigma * Math.sqrt(2 * Math.PI))) *
+         Math.exp(-0.5 * ((x - mu) / sigma) ** 2);
+}
+
+function drawCurves() {
+  document.getElementById("curves").innerHTML = "";
+
+  datasets.forEach((d, i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const title = document.createElement("div");
+    title.className = "title";
+    title.textContent = `Curve ${i + 1}: μ=${d.mu}, σ=${d.sigma}`;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 360;
+    canvas.height = 240;
+    const ctx = canvas.getContext("2d");
+
+    const left = 55, right = 340, top = 20, bottom = 180;
+    const width = right - left;
+
+    // Zoomed window centered at μ
+    const fullRange = globalMax - globalMin;
+    const range = fullRange / zoom;
+    const minX = d.mu - range / 2;
+    const maxX = d.mu + range / 2;
+
+    // Axes
+    ctx.strokeStyle = "#bbb";
+    ctx.beginPath();
+    ctx.moveTo(left, bottom);
+    ctx.lineTo(right, bottom);
+    ctx.moveTo(left, bottom);
+    ctx.lineTo(left, top);
+    ctx.stroke();
+
+    // X-axis ticks
+    const ticks = [-3,-2,-1,0,1,2,3];
+    ticks.forEach(k => {
+      const val = d.mu + k * d.sigma;
+      if (val < minX || val > maxX) return;
+
+      const x = left + ((val - minX) / (maxX - minX)) * width;
+
+      ctx.beginPath();
+      ctx.moveTo(x, bottom);
+      ctx.lineTo(x, bottom + 6);
+      ctx.stroke();
+
+      ctx.font = "11px Segoe UI";
+      ctx.textAlign = "center";
+      ctx.fillText(k === 0 ? "μ" : `${k>0?"+":""}${k}σ`, x, bottom + 18);
+    });
+
+    // Curve
+    const maxPDF = normalPDF(d.mu, d.mu, d.sigma);
+    const usableHeight = bottom - top;
+
+    ctx.beginPath();
+    for (let px = 0; px <= width; px++) {
+      const xVal = minX + (px / width) * (maxX - minX);
+      const yVal = normalPDF(xVal, d.mu, d.sigma);
+      const y = bottom - (yVal / maxPDF) * usableHeight;
+
+      if (px === 0) ctx.moveTo(left + px, y);
+      else ctx.lineTo(left + px, y);
+    }
+
+    ctx.strokeStyle = "#4f46e5";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    card.appendChild(title);
+    card.appendChild(canvas);
+    document.getElementById("curves").appendChild(card);
+  });
+}
+
+const slider = document.getElementById("zoomSlider");
+const zoomValue = document.getElementById("zoomValue");
+
+slider.addEventListener("input", () => {
+  zoom = Number(slider.value);
+  zoomValue.textContent = zoom + "×";
+  drawCurves();
+});
+
+drawCurves();
+</script>
+
+</body>
+</html>
